@@ -120,6 +120,30 @@ class DocumentScoringTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "one row"):
             score_documents({}, str(self.manifest), str(self.labels))
 
+    def test_unselected_page_cannot_supply_another_documents_id_by_basename(self):
+        # A saved page-2 prediction has the same basename as the missing
+        # page-3 prediction for a different document.
+        with self.manifest.open("a") as out:
+            out.write("1,2,other/b.png\n")
+        raw = {"other/b.png": self.entry("01234567", "")}
+        with self.assertRaisesRegex(ValueError, "Manifest basenames"):
+            score_documents(raw, self.manifest, self.labels)
+
+    def test_duplicate_result_basenames_rejected_even_with_an_exact_path(self):
+        raw = {
+            str(self.manifest.parent / "b.png"): self.entry("01234567", ""),
+            "elsewhere/b.png": self.entry("98765432", ""),
+        }
+        with self.assertRaisesRegex(ValueError, "Result basenames"):
+            score_documents(raw, self.manifest, self.labels)
+
+    def test_blank_page_cannot_silently_exclude_valid_manifest_rows(self):
+        with self.manifest.open("a") as out:
+            out.write("1,,cover.png\n")
+        raw = {"b.png": self.entry("01234567", "")}
+        with self.assertRaisesRegex(ValueError, "integer page"):
+            score_documents(raw, self.manifest, self.labels)
+
     def test_legacy_cache_never_supplies_corrected_scores(self):
         raw = {"b.png": self.entry("98765432", ""), "d.png": self.entry("01234567", "")}
         self.native_stats(raw)

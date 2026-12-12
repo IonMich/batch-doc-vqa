@@ -145,7 +145,7 @@ def get_relaxed_lastname_match(llm_fullname: Any, gt_fullname: Any) -> dict[str,
     return {"distance": 0, "llm_surname": "", "gt_surname": ""}
 
 
-def _load_results(results_filename: str) -> Dict[str, Any]:
+def _load_results(results_filename: str | Path) -> Dict[str, Any]:
     with open(results_filename, "r", encoding="utf-8") as f:
         payload = json.load(f)
     if not isinstance(payload, dict):
@@ -171,7 +171,10 @@ def _load_doc_info_df(
     pages: Optional[Sequence[int]],
     images_dir: Optional[str],
 ) -> pd.DataFrame:
-    df = pd.read_csv(doc_info_filename, dtype={"doc": str}, keep_default_na=False)
+    df = pd.read_csv(doc_info_filename, dtype=str, keep_default_na=False)
+    if not df["page"].str.strip().str.fullmatch(r"[0-9]+").all():
+        raise ValueError("Manifest rows require integer page numbers")
+    df["page"] = df["page"].astype(int)
     if pages is not None:
         df = df[df["page"].isin(list(pages))]
     df = df.copy()
@@ -285,11 +288,15 @@ def get_llm_distances(
     page 1. Left joins from the label set retain even entirely missing docs.
     """
     labels = _labels(ids_filename)
-    manifest = _load_doc_info_df(doc_info_filename, pages=pages, images_dir=images_dir)
-    if manifest.duplicated(["doc", "page"]).any() or manifest["filename"].duplicated().any():
-        raise ValueError("Manifest must map each document/page to one distinct filename")
+    # Portable result lookup falls back to basenames, including predictions
+    # saved for other pages. Check uniqueness before selecting pages.
+    manifest = _load_doc_info_df(doc_info_filename, pages=None, images_dir=images_dir)
     if manifest["filename"].map(lambda name: Path(name).name).duplicated().any():
         raise ValueError("Manifest basenames must be unique for portable result lookup")
+    if pages is not None:
+        manifest = manifest[manifest["page"].isin(pages)]
+    if manifest.duplicated(["doc", "page"]).any():
+        raise ValueError("Manifest must map each document/page to one distinct filename")
     if not manifest["doc"].isin(labels["doc"]).all():
         raise ValueError("Selected manifest pages include a document without ground truth")
 
@@ -319,7 +326,10 @@ def score_documents(
     id_d_cutoff: int = D_CUTOFF,
 ) -> Dict[str, Any]:
     """Return only aggregates. Every label contributes once to every document metric."""
-    predictions = get_llm_ids_and_fullnames(results, doc_info_filename, images_dir=images_dir)
+    raw = results if isinstance(results, dict) else _load_results(results)
+    if len(_build_basename_index(raw)) != len(raw):
+        raise ValueError("Result basenames must be unique for portable result lookup")
+    predictions = get_llm_ids_and_fullnames(raw, doc_info_filename, images_dir=images_dir)
     scored = get_llm_distances(predictions, doc_info_filename, ids_filename, images_dir=images_dir)
     n = len(scored)
     # Keep the historical positional digit convention for nonempty reads.

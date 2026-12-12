@@ -41,7 +41,7 @@ The label CSV defines the denominator. The scorer joins on the text `doc` key, p
 
 Exact ID compares the full string. The positional digit metric retains the starting code’s alignment for nonempty ASCII digit strings (truncate to eight characters, then left pad). Missing, nonnumeric or failed reads receive zero digit credit. A missing ID contributes eight edits. A missing name contributes its relaxed-surname distance from the empty string. Detection requires an ID within three edits or an exact relaxed-surname match on the document’s own fields.
 
-Offline callers can pass a saved results object or JSON path, manifest and labels to `batch_doc_vqa.utils.string_matching.score_documents`. The lower-level `get_llm_distances` now returns one row per labeled document.
+Offline callers can pass a saved results object or JSON path, manifest and labels to `batch_doc_vqa.utils.string_matching.score_documents`. The lower-level `get_llm_distances` now returns one row per labeled document. The manifest must use integer page numbers. Result lookup can fall back to filenames when directories differ, so basenames must be unique within the full manifest and within each results object.
 
 The separate `roster_id_exact_pct` diagnostic reports the share of expected documents whose page-3 ID occurs anywhere on the roster. The notebook and roster-export CLI support inspection of candidate matches. Tables and plots use document accuracy. Scorer version `document-keyed-id-p3-name-p1-v1` is part of the published aggregation fingerprint and local cache validation.
 
@@ -56,7 +56,7 @@ Local scoring includes missing document responses. The local table can score par
 
 ## Input inventory
 
-The reference is the complete q11 archive at `4db392b33121deb4c0ac3b5a48c5ae2449627e6d`. Each source’s document/page structure, ground-truth hash and source PDF hash matched the archive. For every run, all result basenames matched the requested manifest pages and the aggregate response, timing, token, failure and cost evidence matched the saved summary.
+The reference is the complete q11 archive at `4db392b33121deb4c0ac3b5a48c5ae2449627e6d`. Each source’s document/page structure, ground-truth hash and source PDF hash matched the archive. For every run, all result basenames matched the requested manifest pages and the aggregate response, timing, token, failure and cost evidence matched the saved summary. These aggregate checks cannot establish the exact text of an individual saved prediction.
 
 | Input | Expected | Found | Missing |
 | --- | ---: | ---: | ---: |
