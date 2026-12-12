@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "6a67609ed4e2b20c06e7dd4a27b84490e77735041dfe756cbaa79e0f9c7f00ca",
+  "aggregation_fingerprint": "31f5a5b5cf5809166cbd4bab2cfb2544356a9954601d8a993296510e3d2b2c23",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -38,6 +38,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -150,6 +151,7 @@
   },
   "run_name": "google-gemini-2.5-flash_20250814_035338",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.0006950515624999998,
@@ -166,8 +168,11 @@
     "lastname_avg_lev": 0.0,
     "lastname_top1": 100.0,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.04448329999999999,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 90.625,
     "timed_images": 0,
     "total_cost": 0.04448329999999999,
     "total_images": 64,

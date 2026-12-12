@@ -31,13 +31,9 @@ from .published_runs import (
     load_complete_archive_manifest,
     load_published_summaries,
     summary_to_run_info,
+    stable_hash,
 )
-from ..utils.string_matching import (
-    D_CUTOFF,
-    get_llm_ids_and_fullnames,
-    get_llm_distances,
-    get_matches,
-)
+from ..utils.string_matching import FAILURE_MARKERS, SCORING_VERSION as DOCUMENT_SCORING_VERSION, score_documents
 
 _DEFAULT_BASELINE_SECTION = """## Baseline Comparison
 
@@ -76,7 +72,7 @@ class BenchmarkTableGenerator:
     DEFAULT_DOC_INFO_FILE = "imgs/q11/doc_info.csv"
     DEFAULT_TEST_IDS_FILE = "tests/data/test_ids.csv"
     DEFAULT_DATASET_SOURCE_FILE = str(DEFAULT_DATASET_SOURCE)
-    SCORING_VERSION = "relaxed-surname-v1"
+    SCORING_VERSION = DOCUMENT_SCORING_VERSION
     COSTING_VERSION = "cost-provenance-v2"
     DATASET_FINGERPRINT_VERSION = "sha256-v1"
     
@@ -97,17 +93,8 @@ class BenchmarkTableGenerator:
 
     # Any of these markers indicates inference did not fully succeed for that image.
     # Runs containing one or more such failures are excluded from latest-cohort aggregation.
-    INFERENCE_FAILURE_MARKERS = {
-        "_schema_failed",
-        "_parse_failed",
-        "_no_response",
-        "_empty_response",
-        "_server_error",
-        "_api_error",
-        "_exception",
-        "_retry_failed",
-    }
-    
+    INFERENCE_FAILURE_MARKERS = FAILURE_MARKERS
+
     # Hardcoded OpenCV+CNN baseline data
     OPENCV_CNN_BASELINE = {
         "LLM model size": "N/A",
@@ -369,6 +356,7 @@ class BenchmarkTableGenerator:
         run_info: Dict[str, Any],
         *,
         doc_info_file: str,
+        allow_missing_requests: bool = False,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Verify raw response keys and return their complete page scope.
 
@@ -429,7 +417,7 @@ class BenchmarkTableGenerator:
         )
         missing = expected_names - result_names
         unexpected_in_scope = result_names - expected_names
-        if missing or unexpected_in_scope:
+        if (missing and not allow_missing_requests) or unexpected_in_scope:
             return None, (
                 "result keys do not exactly cover requested manifest pages "
                 f"(expected={len(expected_names)}, observed={len(result_names)}, "
@@ -446,8 +434,11 @@ class BenchmarkTableGenerator:
         run_info: Dict[str, Any],
         *,
         doc_info_file: str,
+        allow_missing_requests: bool = False,
     ) -> Tuple[bool, Optional[str]]:
-        scope, reason = self._result_manifest_scope(run_info, doc_info_file=doc_info_file)
+        scope, reason = self._result_manifest_scope(
+            run_info, doc_info_file=doc_info_file, allow_missing_requests=allow_missing_requests,
+        )
         if scope is None:
             return False, reason
         run_info["_request_scope"] = scope
@@ -461,6 +452,7 @@ class BenchmarkTableGenerator:
         test_ids_file: str,
         dataset_provenance: Optional[Dict[str, Any]] = None,
         validate_result_paths: bool = False,
+        allow_missing_requests: bool = False,
     ) -> Tuple[bool, Optional[str]]:
         """Return whether run dataset metadata matches requested scoring dataset."""
         published_dataset_hash = run_info.get("dataset_content_hash")
@@ -479,7 +471,9 @@ class BenchmarkTableGenerator:
 
         def _validated_match() -> Tuple[bool, Optional[str]]:
             if validate_result_paths:
-                return self._result_paths_match_document_manifest(run_info, doc_info_file=doc_info_file)
+                return self._result_paths_match_document_manifest(
+                    run_info, doc_info_file=doc_info_file, allow_missing_requests=allow_missing_requests,
+                )
             return True, None
 
         config = run_info.get("config", {})
@@ -522,7 +516,7 @@ class BenchmarkTableGenerator:
             return cached
 
         try:
-            df_ids = pd.read_csv(test_ids_file)
+            df_ids = pd.read_csv(test_ids_file, dtype={"doc": str}, keep_default_na=False)
             if "doc" in df_ids.columns:
                 expected_docs = int(df_ids["doc"].nunique())
             else:
@@ -545,6 +539,8 @@ class BenchmarkTableGenerator:
         """Compute statistics for a single run."""
         published_summary = run_info.get("published_summary")
         if isinstance(published_summary, dict):
+            if published_summary.get("scoring_version") != self.SCORING_VERSION:
+                raise ValueError("Legacy roster scores require rescoring from saved predictions")
             stats = published_summary.get("stats")
             return dict(stats) if isinstance(stats, dict) else None
 
@@ -556,8 +552,18 @@ class BenchmarkTableGenerator:
         dataset_fingerprint = self._dataset_fingerprint(doc_info_file, test_ids_file)
         
         try:
+            # Load results file
+            if not run_info["has_results"]:
+                print(f"  Warning: No results file for run {run_name} (skipping)")
+                return None
+
+            results = self.run_manager.load_results(run_name)
+            scope = run_info.get("_request_scope", {})
+            missing_requests = max(0, scope.get("expected_requests", len(results)) - len(results))
+            input_hash = stable_hash([results, run_info.get("config"), scope]) if self.cache_results else None
+
             # Check if table results already exist and have cost data
-            if run_info["has_table_results"]:
+            if self.cache_results and run_info["has_table_results"]:
                 cached_stats = self.run_manager.load_table_results(run_name)
                 needs_recalc = False
 
@@ -586,7 +592,8 @@ class BenchmarkTableGenerator:
                 # persisted because they are machine-specific and sensitive.
                 if (
                     cached_stats.get("_dataset_content_hash") != dataset_content_hash
-                    and cached_stats.get("_dataset_fingerprint") != dataset_fingerprint
+                    or cached_stats.get("_dataset_fingerprint") != dataset_fingerprint
+                    or cached_stats.get("_run_inputs_hash") != input_hash
                 ):
                     needs_recalc = True
 
@@ -596,74 +603,30 @@ class BenchmarkTableGenerator:
                 else:
                     return cached_stats
             
-            # Load results file
-            if not run_info["has_results"]:
-                print(f"  Warning: No results file for run {run_name} (skipping)")
-                return None
-            
-            results = self.run_manager.load_results(run_name)
-            if not results:
-                print(f"  Warning: Empty results for run {run_name} (skipping)")
-                return None
-            
-            # Create temporary results file for processing
-            temp_results_file = f"/tmp/{run_name}_results.json"
-            with open(temp_results_file, 'w') as f:
-                import json
-                json.dump(results, f)
-
-            run_config = run_info.get("config", {})
-            run_additional = run_config.get("additional", {}) if isinstance(run_config, dict) else {}
-            images_dir_hint = run_additional.get("images_dir") if isinstance(run_additional, dict) else None
-            if not isinstance(images_dir_hint, str):
-                images_dir_hint = None
-            
-            # Process using existing string matching functions
-            df_llm = get_llm_ids_and_fullnames(
-                temp_results_file,
-                doc_info_file,
-                images_dir=images_dir_hint,
-            )
-            df_test = get_llm_distances(
-                df_llm,
-                doc_info_file,
-                test_ids_file,
-                images_dir=images_dir_hint,
-            )
-            df_matching = get_matches(df_test)
-
-            expected_docs_count = self._get_expected_docs_count(test_ids_file)
-            
-            # Calculate statistics with failure-aware logic
-            stats = self._calculate_stats(
-                df_matching,
-                df_test,
-                results,
-                expected_docs_count=expected_docs_count,
+            run_additional = run_info.get("config", {}).get("additional", {})
+            stats = score_documents(
+                results, doc_info_file, test_ids_file, images_dir=run_additional.get("images_dir")
             )
 
             # Add fully-parallelizable runtime (max per-image elapsed) when complete per-image timing exists.
-            runtime_data = self._calculate_fully_parallelizable_runtime(results)
+            runtime_data = self._calculate_fully_parallelizable_runtime(results, missing_requests=missing_requests)
             stats.update(runtime_data)
             
             # Add actual cost information based on real token usage
-            cost_data = self._calculate_actual_costs(run_info, results)
+            cost_data = self._calculate_actual_costs(run_info, results, missing_requests=missing_requests)
             stats.update(cost_data)
 
             # Cache provenance: content address, not machine-local paths.
             stats["_dataset_content_hash"] = dataset_content_hash
             stats["_dataset_fingerprint"] = dataset_fingerprint
             stats["_dataset_id"] = dataset_provenance.get("dataset_id")
-            stats["_scoring_version"] = self.SCORING_VERSION
             stats["_costing_version"] = self.COSTING_VERSION
             
             # Raw-run caches are a local optimization, never a requirement for
             # deterministic publication checks.
             if self.cache_results:
+                stats["_run_inputs_hash"] = input_hash
                 self.run_manager.save_table_results(run_name, stats)
-            
-            # Cleanup
-            os.remove(temp_results_file)
             
             return stats
             
@@ -671,111 +634,6 @@ class BenchmarkTableGenerator:
             print(f"  Error processing run {run_name}: {e}")
             return None
     
-    def _empty_stats(self) -> Dict:
-        """Return empty statistics."""
-        return {
-            "digit_top1": 0.0,
-            "id_top1": 0.0,
-            "lastname_top1": 0.0,
-            "id_avg_lev": 0.0,
-            "lastname_avg_lev": 0.0,
-            "docs_detected": 0.0,
-            "docs_detected_count": 0,
-            "cost_per_image": None,
-            "total_cost": None,
-            "observed_total_cost": None,
-            "cost_status": "unavailable",
-            "cost_complete": False,
-        }
-    
-    def _calculate_stats(
-        self,
-        df_matching: pd.DataFrame,
-        df_test: pd.DataFrame,
-        raw_results: Dict = None,
-        *,
-        expected_docs_count: int = 32,
-        id_d_cutoff: int = D_CUTOFF,
-    ) -> Dict:
-        """Calculate benchmark statistics from matching results."""
-        # Get best matches per document
-        df_best_match = df_matching.loc[df_matching.groupby("doc")["id_distance"].idxmin()]
-        
-        # Calculate digit accuracy for documents with UFID data (page 3)
-        df_matched_ids = pd.merge(
-            df_best_match,
-            df_test[df_test.page == 3],
-            on=("doc", "student_full_name"),
-            how="left"
-        )[["student_id_x", "llm_id", "id_distance_x"]].rename(
-            columns={"student_id_x": "student_id", "id_distance_x": "id_distance"}
-        )
-        
-        # Digit-level accuracy
-        if len(df_matched_ids) > 0:
-            UNI_ID_LENGTH = 8
-            df_matched_ids["student_id"] = df_matched_ids["student_id"].apply(str).apply(lambda x: x.zfill(UNI_ID_LENGTH))
-            df_matched_ids["llm_id"] = df_matched_ids["llm_id"].apply(str).apply(lambda x: x[:UNI_ID_LENGTH].zfill(UNI_ID_LENGTH))
-            
-            df_ids = df_matched_ids["student_id"].apply(lambda x: pd.Series(list(x)))
-            df_ids = df_ids.stack().reset_index(level=1, drop=True).to_frame("digit")
-            df_ids["digit"] = df_ids["digit"].astype(int)
-            
-            df_llm_ids = df_matched_ids["llm_id"].apply(lambda x: pd.Series(list(x)))
-            df_llm_ids = df_llm_ids.stack().reset_index(level=1, drop=True).to_frame("digit")
-            df_llm_ids["digit"] = df_llm_ids["digit"].astype(int)
-            
-            df_ids["llm_digit"] = df_llm_ids["digit"]
-            df_ids["match"] = df_ids["digit"] == df_ids["llm_digit"]
-            digit_top1 = df_ids["match"].mean() * 100
-        else:
-            digit_top1 = 0.0
-        
-        # Calculate metrics
-        if len(df_best_match) > 0:
-            id_top1 = (df_best_match["id_distance"] == 0).sum() / len(df_best_match) * 100
-            lastname_top1 = (df_best_match["lastname_distance"] == 0).sum() / len(df_best_match) * 100
-            id_avg_lev = df_best_match["id_distance"].mean()
-            lastname_avg_lev = df_best_match["lastname_distance"].mean()
-        else:
-            id_top1 = 0.0
-            lastname_top1 = 0.0 
-            id_avg_lev = 0.0
-            lastname_avg_lev = 0.0
-        
-        # Docs detected formula:
-        # detected(doc) = 1[id_distance<=cutoff OR lastname_distance==0]
-        # DocsDetected% = 100 * sum(detected(doc)) / N_expected_docs
-        total_expected_docs = max(1, int(expected_docs_count))
-
-        docs_detected_count = 0
-        if isinstance(df_test, pd.DataFrame) and not df_test.empty and "doc" in df_test.columns:
-            df_doc_distances = (
-                df_test.groupby("doc", as_index=False)[["id_distance", "lastname_distance"]]
-                .min()
-                .copy()
-            )
-            detected_mask = (
-                (df_doc_distances["id_distance"] <= int(id_d_cutoff))
-                | (df_doc_distances["lastname_distance"] == 0)
-            )
-            docs_detected_count = int(detected_mask.sum())
-        else:
-            docs_detected_count = int(len(df_best_match))
-
-        docs_detected = docs_detected_count / total_expected_docs * 100
-        
-        return {
-            "digit_top1": digit_top1,
-            "id_top1": id_top1,
-            "lastname_top1": lastname_top1,
-            "id_avg_lev": id_avg_lev,
-            "lastname_avg_lev": lastname_avg_lev,
-            "docs_detected": docs_detected,
-            "docs_detected_count": docs_detected_count,
-            "expected_docs_count": total_expected_docs,
-        }
-
     def _collect_matching_runs(self, run_patterns: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """Collect runs that match optional patterns."""
         if self._active_source() == "published":
@@ -824,7 +682,7 @@ class BenchmarkTableGenerator:
             return False, "empty/invalid results payload"
 
         for result_entries in results.values():
-            if not result_entries or not isinstance(result_entries[0], dict):
+            if not isinstance(result_entries, list) or not result_entries or not isinstance(result_entries[0], dict):
                 return False, "invalid result entry"
 
             entry = result_entries[0]
@@ -868,6 +726,7 @@ class BenchmarkTableGenerator:
         metrics = [
             "digit_top1",
             "id_top1",
+            "roster_id_exact_pct",
             "lastname_top1",
             "id_avg_lev",
             "lastname_avg_lev",
@@ -1119,6 +978,7 @@ class BenchmarkTableGenerator:
                 test_ids_file=test_ids_file,
                 dataset_provenance=dataset_provenance,
                 validate_result_paths=True,
+                allow_missing_requests=True,
             )
             if not dataset_ok:
                 excluded_runs.append((run_info.get("run_name", "unknown"), dataset_reason or "dataset mismatch"))
@@ -1441,7 +1301,7 @@ class BenchmarkTableGenerator:
         
         return float('-inf')
 
-    def _calculate_fully_parallelizable_runtime(self, raw_results: Dict) -> Dict[str, Any]:
+    def _calculate_fully_parallelizable_runtime(self, raw_results: Dict, *, missing_requests: int = 0) -> Dict[str, Any]:
         """Compute max per-image elapsed runtime when all images include timing metadata."""
         if not raw_results:
             return {
@@ -1450,13 +1310,13 @@ class BenchmarkTableGenerator:
                 "total_images": 0,
             }
 
-        total_images = 0
+        total_images = missing_requests
         timed_images = 0
         elapsed_values: List[float] = []
 
         for _filepath, result_list in raw_results.items():
             total_images += 1
-            if not result_list or not isinstance(result_list[0], dict):
+            if not isinstance(result_list, list) or not result_list or not isinstance(result_list[0], dict):
                 continue
             entry = result_list[0]
             timing = entry.get("_timing")
@@ -1482,7 +1342,7 @@ class BenchmarkTableGenerator:
             "total_images": total_images,
         }
     
-    def _calculate_actual_costs(self, run_info: Dict, raw_results: Dict) -> Dict:
+    def _calculate_actual_costs(self, run_info: Dict, raw_results: Dict, *, missing_requests: int = 0) -> Dict:
         """Calculate cost plus explicit coverage/provenance status.
 
         ``total_cost`` is deliberately ``None`` when coverage is partial or
@@ -1520,18 +1380,18 @@ class BenchmarkTableGenerator:
             has_pricing = prompt_rate > 0 or completion_rate > 0
 
         total_cost = 0.0
-        total_requests = 0
+        total_requests = missing_requests
         costed_requests = 0
         precise_cost_requests = 0
         estimated_cost_requests = 0
-        missing_cost_requests = 0
+        missing_cost_requests = missing_requests
         zero_cost_precise_requests = 0
         total_prompt_tokens = 0
         total_completion_tokens = 0
 
         for filepath, result_list in raw_results.items():
             total_requests += 1
-            if not result_list or not isinstance(result_list[0], dict):
+            if not isinstance(result_list, list) or not result_list or not isinstance(result_list[0], dict):
                 missing_cost_requests += 1
                 continue
             result = result_list[0]

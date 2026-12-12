@@ -9,9 +9,11 @@ on:
       - "BENCHMARKS.md"
       - "README.md"
       - "pareto_plot.png"
+      - "pareto_plot_id_lev.png"
       - "docs/pareto.html"
       - "model_metadata.json"
       - "src/batch_doc_vqa/benchmarks/**"
+      - "src/batch_doc_vqa/utils/string_matching.py"
       - "src/batch_doc_vqa/update_benchmarks.py"
       - "tests/**"
       - "pyproject.toml"
@@ -24,9 +26,11 @@ on:
       - "BENCHMARKS.md"
       - "README.md"
       - "pareto_plot.png"
+      - "pareto_plot_id_lev.png"
       - "docs/pareto.html"
       - "model_metadata.json"
       - "src/batch_doc_vqa/benchmarks/**"
+      - "src/batch_doc_vqa/utils/string_matching.py"
       - "src/batch_doc_vqa/update_benchmarks.py"
       - "tests/**"
       - "pyproject.toml"
@@ -42,4 +46,4 @@ jobs:
           version: "latest"
       - run: uv sync --locked
       - run: uv run python -m unittest discover -s tests
-      - run: uv run update-benchmarks --source published --no-interactive --check
+      - run: uv run update-benchmarks --source published --no-interactive --extra-id-lev-pareto --check

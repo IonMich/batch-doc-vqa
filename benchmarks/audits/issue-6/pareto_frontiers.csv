@@ -1,0 +1,27 @@
+phase,metric,model,total_cost,value
+before,id_top1,google/gemma-3-4b-it,0.0013368,43.75
+before,id_top1,google/gemma-3-27b-it,0.0036981199999999996,53.125
+before,id_top1,google/gemma-4-26b-a4b-it,0.004765280000000001,81.25
+before,id_top1,amazon/nova-lite-v1,0.007327440000000002,84.375
+before,id_top1,inclusionai/ling-3.0-flash-vl [r=none],0.008728392000000001,90.625
+before,id_top1,qwen/qwen3.7-flash,0.01177872,96.875
+before,id_top1,qwen/qwen3.6-35b-a3b,0.08204107099999998,100.0
+before,id_avg_lev,google/gemma-3-4b-it,0.0013368,1.03125
+before,id_avg_lev,google/gemma-3-27b-it,0.0036981199999999996,0.96875
+before,id_avg_lev,google/gemma-4-26b-a4b-it,0.004765280000000001,0.1875
+before,id_avg_lev,inclusionai/ling-3.0-flash-vl [r=none],0.008728392000000001,0.09375
+before,id_avg_lev,qwen/qwen3.7-flash,0.01177872,0.03125
+before,id_avg_lev,qwen/qwen3.6-35b-a3b,0.08204107099999998,0.0
+after,id_top1,google/gemma-3-4b-it,0.0013368,43.75
+after,id_top1,google/gemma-3-27b-it,0.0036981199999999996,53.125
+after,id_top1,google/gemma-4-26b-a4b-it,0.004765280000000001,81.25
+after,id_top1,amazon/nova-lite-v1,0.007327440000000002,84.375
+after,id_top1,inclusionai/ling-3.0-flash-vl [r=none],0.008728392000000001,90.625
+after,id_top1,qwen/qwen3.7-flash,0.01177872,96.875
+after,id_top1,qwen/qwen3.6-35b-a3b,0.08204107099999998,100.0
+after,id_avg_lev,google/gemma-3-4b-it,0.0013368,1.03125
+after,id_avg_lev,google/gemma-3-27b-it,0.0036981199999999996,0.96875
+after,id_avg_lev,google/gemma-4-26b-a4b-it,0.004765280000000001,0.1875
+after,id_avg_lev,inclusionai/ling-3.0-flash-vl [r=none],0.008728392000000001,0.09375
+after,id_avg_lev,qwen/qwen3.7-flash,0.01177872,0.03125
+after,id_avg_lev,qwen/qwen3.6-35b-a3b,0.08204107099999998,0.0

@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "4db2a3d5849dab6bf9f4204d57f32bc0e276ed88cc0d6554f2972a69b2b41159",
+  "aggregation_fingerprint": "ba04a0709510c7617808146a8c8c6b17a037cb3d4d9605e92ee51bf775357d6f",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -85,6 +85,7 @@
       "schema_retry_max": 2
     },
     "schema_hash": "06c021eff47d03c0c9c562a58afa0c2dd0c2b53ed3173987789c405c0dfdf0af",
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": false,
     "version": 2
   },
@@ -252,6 +253,7 @@
   },
   "run_name": "moonshotai-kimi-k2.6_20260422_172732",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.0075364357812500015,
@@ -269,8 +271,11 @@
     "lastname_avg_lev": 0.0,
     "lastname_top1": 100.0,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.4823318900000001,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 90.625,
     "timed_images": 64,
     "total_cost": 0.4823318900000001,
     "total_images": 64,

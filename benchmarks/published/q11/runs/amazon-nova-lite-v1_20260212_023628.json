@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "5ee52d45ed57db72ce3168e92d9ce5a59be4c365d127f8a6a3b215969c402169",
+  "aggregation_fingerprint": "b3221a22497ec8ff796f31a48f024592e2d74e65770eeab238afe112d8df363d",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -54,6 +54,7 @@
       "schema_retry_max": 2
     },
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -178,6 +179,7 @@
   },
   "run_name": "amazon-nova-lite-v1_20260212_023628",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.00011452124999999999,
@@ -192,11 +194,14 @@
     "fully_parallelizable_runtime_seconds": 10.356398105621338,
     "id_avg_lev": 0.4375,
     "id_top1": 71.875,
-    "lastname_avg_lev": 0.0625,
+    "lastname_avg_lev": 0.03125,
     "lastname_top1": 96.875,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.007329359999999999,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 71.875,
     "timed_images": 64,
     "total_cost": 0.007329359999999999,
     "total_images": 64,

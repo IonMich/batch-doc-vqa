@@ -143,8 +143,8 @@ _HTML_TEMPLATE = r"""<!doctype html>
     <p class="status" id="status" aria-live="polite"></p>
     <div class="chart-wrap" id="chart-wrap">
       <svg id="chart" viewBox="0 0 900 500" role="img" aria-labelledby="chart-title chart-description">
-        <title id="chart-title">Cost versus ID accuracy</title>
-        <desc id="chart-description">Interactive scatter plot of benchmark cost and ID accuracy.</desc>
+        <title id="chart-title">Cost versus document exact-ID accuracy</title>
+        <desc id="chart-description">Interactive scatter plot of benchmark cost and document exact-ID accuracy.</desc>
       </svg>
       <div id="tooltip" class="tooltip" role="status"></div>
     </div>
@@ -191,7 +191,7 @@ _HTML_TEMPLATE = r"""<!doctype html>
     };
     const setDetail = (item) => {
       inspectedId = item ? `${item.organization}/${item.model}` : null;
-      detail.textContent = item ? `${item.organization}/${item.model} — ${formatCost(item.cost)} total cost (${item.cost_status}) · ${item.accuracy.toFixed(2)}% ID accuracy` : "Choose an organization and model, or hover a point, to inspect it.";
+      detail.textContent = item ? `${item.organization}/${item.model} — ${formatCost(item.cost)} total cost (${item.cost_status}) · ${item.accuracy.toFixed(2)}% document exact-ID accuracy` : "Choose an organization and model, or hover a point, to inspect it.";
     };
     const syncModelSelector = () => {
       const organization = inspectOrg.value;
@@ -232,7 +232,7 @@ _HTML_TEMPLATE = r"""<!doctype html>
       const scopeDescription = orgFiltered.length ? `${orgFiltered.length} model${orgFiltered.length === 1 ? "" : "s"} from selected organizations` : (paretoOnly.checked ? "No organizations selected — showing the all-model Pareto frontier" : "No organizations selected");
       status.textContent = `${scopeDescription} · ${optimal.length} frontier point${optimal.length === 1 ? "" : "s"}`;
       chart.replaceChildren();
-      const title = svg("title", { id: "chart-title" }); title.textContent = "Cost versus ID accuracy";
+      const title = svg("title", { id: "chart-title" }); title.textContent = "Cost versus document exact-ID accuracy";
       const description = svg("desc", { id: "chart-description" }); description.textContent = `${visible.length} visible models; color identifies organization. ${status.textContent}.`;
       chart.append(title, description);
       const bottom = dimensions.height - dimensions.bottom;
@@ -248,13 +248,13 @@ _HTML_TEMPLATE = r"""<!doctype html>
       }
       axes.append(svg("line", { class: "axis", x1: dimensions.left, y1: bottom, x2: right, y2: bottom }), svg("line", { class: "axis", x1: dimensions.left, y1: dimensions.top, x2: dimensions.left, y2: bottom }));
       const xLabel = svg("text", { class: "axis-label", x: (dimensions.left + right) / 2, y: dimensions.height - 16, "text-anchor": "middle" }); xLabel.textContent = "Total cost (log scale)";
-      const yLabel = svg("text", { class: "axis-label", x: 18, y: (dimensions.top + bottom) / 2, transform: `rotate(-90 18 ${(dimensions.top + bottom) / 2})`, "text-anchor": "middle" }); yLabel.textContent = "ID accuracy";
+      const yLabel = svg("text", { class: "axis-label", x: 18, y: (dimensions.top + bottom) / 2, transform: `rotate(-90 18 ${(dimensions.top + bottom) / 2})`, "text-anchor": "middle" }); yLabel.textContent = "Document exact-ID accuracy";
       axes.append(xLabel, yLabel); chart.append(axes);
       if (visible.length && optimal.length > 1) chart.append(svg("path", { class: "frontier-line", d: optimal.map((item, index) => `${index ? "L" : "M"}${x(item.cost)},${y(item.accuracy)}`).join(" ") }));
       const marks = svg("g");
       visible.forEach((item) => {
         const id = `${item.organization}/${item.model}`;
-        const point = svg("circle", { class: `point${optimalIds.has(id) ? " frontier-point" : ""}${inspectedId === id ? " inspected" : ""}`, cx: x(item.cost), cy: y(item.accuracy), r: inspectedId === id ? 7 : optimalIds.has(id) ? 5.5 : 4, "aria-label": `${id}, ${formatCost(item.cost)}, ${item.accuracy.toFixed(2)} percent ID accuracy` });
+        const point = svg("circle", { class: `point${optimalIds.has(id) ? " frontier-point" : ""}${inspectedId === id ? " inspected" : ""}`, cx: x(item.cost), cy: y(item.accuracy), r: inspectedId === id ? 7 : optimalIds.has(id) ? 5.5 : 4, "aria-label": `${id}, ${formatCost(item.cost)}, ${item.accuracy.toFixed(2)} percent document exact-ID accuracy` });
         point.style.fill = orgColors.get(item.organization);
         point.addEventListener("mouseenter", (event) => { selectForInspection(item); showTooltip(event, item); });
         point.addEventListener("mousemove", (event) => showTooltip(event, item));

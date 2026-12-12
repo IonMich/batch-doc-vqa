@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "30c100aaa01bb85730685e63138a4740db3d0af786a9a5dd6312c5e87a45fc35",
+  "aggregation_fingerprint": "78bc1bf577712293a25041e680e0b0ba7f7b090483cdad038a1456a591ca54b8",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 32768,
@@ -84,6 +84,7 @@
       "schema_retry_max": 2
     },
     "schema_hash": "06c021eff47d03c0c9c562a58afa0c2dd0c2b53ed3173987789c405c0dfdf0af",
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": false,
     "version": 2
   },
@@ -251,6 +252,7 @@
   },
   "run_name": "thinkingmachines-inkling_20260804_041943",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.0049190271875,
@@ -265,11 +267,14 @@
     "fully_parallelizable_runtime_seconds": 46.9819540977478,
     "id_avg_lev": 0.90625,
     "id_top1": 43.75,
-    "lastname_avg_lev": 0.0,
-    "lastname_top1": 100.0,
+    "lastname_avg_lev": 0.0625,
+    "lastname_top1": 93.75,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.31481774,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 43.75,
     "timed_images": 64,
     "total_cost": 0.31481774,
     "total_images": 64,

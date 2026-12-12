@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "ed7b5fdac0f44c6da6e41979f5b879092795a1fa89fae16e310f85e4ba217f3a",
+  "aggregation_fingerprint": "c98081b1f1bede30e31515b8588e9c589b52cb9ab6bbf4fa11eb4d6cbad6a9c6",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 1024,
@@ -82,6 +82,7 @@
       "schema_retry_max": 2
     },
     "schema_hash": "06c021eff47d03c0c9c562a58afa0c2dd0c2b53ed3173987789c405c0dfdf0af",
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": false,
     "version": 2
   },
@@ -250,6 +251,7 @@
   },
   "run_name": "anthropic-claude-opus-5.5_20261110_195826",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.012839687499999999,
@@ -267,8 +269,11 @@
     "lastname_avg_lev": 0.0,
     "lastname_top1": 100.0,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.8217399999999999,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 96.875,
     "timed_images": 64,
     "total_cost": 0.8217399999999999,
     "total_images": 64,

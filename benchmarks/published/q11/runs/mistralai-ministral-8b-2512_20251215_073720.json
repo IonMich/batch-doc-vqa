@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "3c90f89775acf80f8ac8f5349a87729dee46dbd007a0130d240f731a07b42aa2",
+  "aggregation_fingerprint": "b93e9b185505faf61c3a99b59f872aff21ffd079dbba2c0ac49e103e73f927fd",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -38,6 +38,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -147,6 +148,7 @@
   },
   "run_name": "mistralai-ministral-8b-2512_20251215_073720",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.00038812031250000015,
@@ -160,11 +162,14 @@
     "fully_parallelizable_runtime_available": false,
     "id_avg_lev": 0.40625,
     "id_top1": 71.875,
-    "lastname_avg_lev": 0.09375,
-    "lastname_top1": 93.75,
+    "lastname_avg_lev": 0.25,
+    "lastname_top1": 87.5,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.02483970000000001,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 71.875,
     "timed_images": 0,
     "total_cost": 0.02483970000000001,
     "total_images": 64,

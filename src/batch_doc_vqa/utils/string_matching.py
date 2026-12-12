@@ -11,6 +11,13 @@ except ImportError:  # pragma: no cover - fallback for direct script execution
     from batch_doc_vqa.core import get_imagepaths_from_doc_info
 
 D_CUTOFF = 3
+ID_PAGE = 3
+NAME_PAGE = 1
+SCORING_VERSION = "document-keyed-id-p3-name-p1-v1"
+FAILURE_MARKERS = {
+    "_schema_failed", "_parse_failed", "_no_response", "_empty_response",
+    "_server_error", "_api_error", "_exception", "_retry_failed",
+}
 
 
 def levenshteinDistance(s1, s2):
@@ -164,7 +171,7 @@ def _load_doc_info_df(
     pages: Optional[Sequence[int]],
     images_dir: Optional[str],
 ) -> pd.DataFrame:
-    df = pd.read_csv(doc_info_filename)
+    df = pd.read_csv(doc_info_filename, dtype={"doc": str}, keep_default_na=False)
     if pages is not None:
         df = df[df["page"].isin(list(pages))]
     df = df.copy()
@@ -212,13 +219,13 @@ def _build_basename_index(results: Dict[str, Any]) -> Dict[str, Optional[Any]]:
 
 
 def get_llm_ids_and_fullnames(
-    results_filename: str,
+    results_filename: str | Path | Dict[str, Any],
     doc_info_filename: str = "imgs/q11/doc_info.csv",
     *,
     pages: Optional[Sequence[int]] = (1, 3),
     images_dir: Optional[str] = None,
 ):
-    results = _load_results(results_filename)
+    results = results_filename if isinstance(results_filename, dict) else _load_results(results_filename)
     filenames = get_imagepaths_from_doc_info(
         doc_info_filename,
         images_dir=images_dir,
@@ -240,13 +247,13 @@ def get_llm_ids_and_fullnames(
         else:
             first_entry = result_entry
 
-        if isinstance(first_entry, dict):
-            # Get the first valid result (skip failed entries)
-            llm_ids[filename] = first_entry.get("university_id", "")
-            llm_fullnames[filename] = first_entry.get("student_full_name", "")
+        if isinstance(first_entry, dict) and not any(first_entry.get(key) for key in FAILURE_MARKERS):
+            raw_id = first_entry.get("university_id", first_entry.get("ufid", ""))
+            raw_name = first_entry.get("student_full_name", "")
+            llm_ids[filename] = raw_id if isinstance(raw_id, str) else ""
+            llm_fullnames[filename] = raw_name if isinstance(raw_name, str) else ""
         else:
             # Handle missing or empty results
-            print(f"Warning: No results found for {filename}")
             llm_ids[filename] = ""
             llm_fullnames[filename] = ""
     df_ids = pd.DataFrame(llm_ids.items(), columns=["filename", "llm_id"])
@@ -258,7 +265,88 @@ def get_llm_ids_and_fullnames(
     return df
 
 
+def _labels(ids_filename: str | Path) -> pd.DataFrame:
+    labels = pd.read_csv(ids_filename, dtype=str, keep_default_na=False)
+    if labels.empty or labels["doc"].eq("").any() or labels["doc"].duplicated().any():
+        raise ValueError("Ground truth requires one row per labeled document")
+    if not labels["student_id"].str.fullmatch(r"[0-9]{8}").all():
+        raise ValueError("Ground truth requires eight ASCII digits per ID")
+    if labels["student_full_name"].str.strip().eq("").any():
+        raise ValueError("Ground truth requires a name for each labeled document")
+    return labels
+
+
 def get_llm_distances(
+    df_llm, doc_info_filename, ids_filename, *, pages=(1, 3), images_dir=None,
+):
+    """Compare preselected field predictions to each document's own label.
+
+    The default_student benchmark reads IDs from page 3 and surnames from
+    page 1. Left joins from the label set retain even entirely missing docs.
+    """
+    labels = _labels(ids_filename)
+    manifest = _load_doc_info_df(doc_info_filename, pages=pages, images_dir=images_dir)
+    if manifest.duplicated(["doc", "page"]).any() or manifest["filename"].duplicated().any():
+        raise ValueError("Manifest must map each document/page to one distinct filename")
+    if manifest["filename"].map(lambda name: Path(name).name).duplicated().any():
+        raise ValueError("Manifest basenames must be unique for portable result lookup")
+    if not manifest["doc"].isin(labels["doc"]).all():
+        raise ValueError("Selected manifest pages include a document without ground truth")
+
+    predicted = manifest.merge(df_llm, on="filename", how="left", validate="one_to_one")
+    ids = predicted.loc[predicted.page == ID_PAGE, ["doc", "filename", "llm_id"]]
+    names = predicted.loc[predicted.page == NAME_PAGE, ["doc", "llm_fullname"]]
+    scored = labels.merge(ids, on="doc", how="left", validate="one_to_one")
+    scored = scored.merge(names, on="doc", how="left", validate="one_to_one")
+    scored["llm_id"] = scored["llm_id"].map(lambda value: value if isinstance(value, str) else "")
+    scored["llm_fullname"] = scored["llm_fullname"].map(lambda value: value if isinstance(value, str) else "")
+    scored["id_distance"] = [
+        levenshteinDistance(pred, truth) for pred, truth in zip(scored.llm_id, scored.student_id)
+    ]
+    scored["lastname_distance"] = [
+        get_relaxed_lastname_match(pred, truth)["distance"]
+        for pred, truth in zip(scored.llm_fullname, scored.student_full_name)
+    ]
+    return scored
+
+
+def score_documents(
+    results: str | Path | Dict[str, Any],
+    doc_info_filename: str | Path,
+    ids_filename: str | Path,
+    *,
+    images_dir: Optional[str] = None,
+    id_d_cutoff: int = D_CUTOFF,
+) -> Dict[str, Any]:
+    """Return only aggregates. Every label contributes once to every document metric."""
+    predictions = get_llm_ids_and_fullnames(results, doc_info_filename, images_dir=images_dir)
+    scored = get_llm_distances(predictions, doc_info_filename, ids_filename, images_dir=images_dir)
+    n = len(scored)
+    # Keep the historical positional digit convention for nonempty reads.
+    # An absent field earns zero digit credit, including on zero-valued labels.
+    matching_digits = sum(
+        a == b
+        for pred, truth in zip(scored.llm_id, scored.student_id) if pred.isascii() and pred.isdigit()
+        for a, b in zip(pred[:8].zfill(8), truth)
+    )
+    detected = (scored.id_distance <= id_d_cutoff) | (scored.lastname_distance == 0)
+    return {
+        "_scoring_version": SCORING_VERSION,
+        "digit_top1": 100 * matching_digits / (8 * n),
+        "id_top1": 100 * int((scored.id_distance == 0).sum()) / n,
+        "lastname_top1": 100 * int((scored.lastname_distance == 0).sum()) / n,
+        "id_avg_lev": float(scored.id_distance.mean()),
+        "lastname_avg_lev": float(scored.lastname_distance.mean()),
+        "docs_detected": 100 * int(detected.sum()) / n,
+        "docs_detected_count": int(detected.sum()),
+        "expected_docs_count": n,
+        "roster_id_exact_pct": 100 * int(scored.llm_id.isin(scored.student_id).sum()) / n,
+        "missing_id_count": int(scored.llm_id.eq("").sum()),
+        "missing_name_count": int(scored.llm_fullname.str.strip().eq("").sum()),
+    }
+
+
+def get_roster_distances(
     df_llm,
     doc_info_filename,
     ids_filename,
@@ -266,6 +354,7 @@ def get_llm_distances(
     pages: Optional[Sequence[int]] = (1, 3),
     images_dir: Optional[str] = None,
 ):
+    """Diagnostic distances from each page prediction to every roster label."""
     df_filenames = _load_doc_info_df(
         doc_info_filename,
         pages=pages,
@@ -273,8 +362,7 @@ def get_llm_distances(
     )
     df_llm = df_llm.merge(df_filenames, on="filename")
 
-    df_test = pd.read_csv(ids_filename)
-    #TODO: doc column should be removed from ids_filename file
+    df_test = _labels(ids_filename)
     df_test = df_test.drop(columns=["doc"])
     df_test = df_llm.merge(df_test, how="cross")
     # compare IDs
@@ -291,8 +379,8 @@ def get_llm_distances(
     df_test["lastname_distance"] = lastname_matches.apply(lambda item: int(item["distance"]))
     n_id_correct = df_test["id_distance"].eq(0).sum()
     n_lastname_correct = df_test["lastname_distance"].eq(0).sum()
-    print(f"Number of perfect ID matches: {n_id_correct}/{len(df_test)}")
-    print(f"Number of perfect last name matches: {n_lastname_correct}/{len(df_test)}")
+    print(f"Roster diagnostic: number of perfect ID matches: {n_id_correct}/{len(df_test)}")
+    print(f"Roster diagnostic: number of perfect last name matches: {n_lastname_correct}/{len(df_test)}")
     return df_test
 
 
@@ -327,13 +415,14 @@ def parse_llm_pipe(
     pages: Optional[Sequence[int]] = (1, 3),
     images_dir: Optional[str] = None,
 ):
+    """Export a local roster-matching diagnostic for inspection."""
     df_llm = get_llm_ids_and_fullnames(
         results_filename,
         doc_info_filename,
         pages=pages,
         images_dir=images_dir,
     )
-    df_test = get_llm_distances(
+    df_test = get_roster_distances(
         df_llm,
         doc_info_filename,
         ids_filename,
@@ -346,7 +435,7 @@ def parse_llm_pipe(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Export local roster candidate matches for inspection.")
     parser.add_argument(
         "--results_fname",
         type=str,
@@ -394,4 +483,4 @@ if __name__ == "__main__":
         pages=pages,
         images_dir=args.images_dir,
     )
-    print(df_matching)
+    print(f"Wrote {len(df_matching)} roster candidate matches.")
