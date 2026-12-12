@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "1b8595b8a777052e561f477b1ccc7f374d832ca6b24a2fd338a2dec5180b259b",
+  "aggregation_fingerprint": "50ac32f4326127ad8b2141c0d784f194c560cd547b47053bbdbca70143582fc3",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -56,6 +56,7 @@
       "schema_retry_max": 2
     },
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -183,6 +184,7 @@
   },
   "run_name": "qwen-qwen2.5-vl-72b-instruct_20260212_024707",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.00103317265625,
@@ -200,8 +202,11 @@
     "lastname_avg_lev": 0.0,
     "lastname_top1": 100.0,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.06612305,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 84.375,
     "timed_images": 64,
     "total_cost": 0.06612305,
     "total_images": 64,

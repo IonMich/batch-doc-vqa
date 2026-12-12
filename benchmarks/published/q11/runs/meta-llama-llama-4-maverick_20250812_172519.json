@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "49887f4a810e705444f1f759f38fe5fe74d7d48c0e47cf0baa989418004f4f26",
+  "aggregation_fingerprint": "bdacc238112b758e862164962d10589a1b5f6f816d7c2e4c4edd9f20560a8612",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -46,6 +46,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -164,6 +165,7 @@
   },
   "run_name": "meta-llama-llama-4-maverick_20250812_172519",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.0005388760937499999,
@@ -177,11 +179,14 @@
     "fully_parallelizable_runtime_available": false,
     "id_avg_lev": 0.53125,
     "id_top1": 56.25,
-    "lastname_avg_lev": 0.03125,
-    "lastname_top1": 96.875,
+    "lastname_avg_lev": 0.09375,
+    "lastname_top1": 93.75,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.034488069999999996,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 56.25,
     "timed_images": 0,
     "total_cost": 0.034488069999999996,
     "total_images": 64,

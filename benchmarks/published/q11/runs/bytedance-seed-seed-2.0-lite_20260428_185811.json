@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "37688c5bb2108a12aba757f870f69124f10bb571cdbac76f0a573ff1e700d6b4",
+  "aggregation_fingerprint": "e71553e8486a12ec0aad0c2f9ddbf8316df841720fcd66e440e74c75788ecc3e",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -80,6 +80,7 @@
       "schema_retry_max": 2
     },
     "schema_hash": "06c021eff47d03c0c9c562a58afa0c2dd0c2b53ed3173987789c405c0dfdf0af",
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": false,
     "version": 2
   },
@@ -241,12 +242,13 @@
   },
   "run_name": "bytedance-seed-seed-2.0-lite_20260428_185811",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.0009152734374999997,
     "cost_status": "precise",
     "costed_requests": 64,
-    "digit_top1": 97.265625,
+    "digit_top1": 96.484375,
     "docs_detected": 100.0,
     "docs_detected_count": 32,
     "estimated_cost_requests": 0,
@@ -255,11 +257,14 @@
     "fully_parallelizable_runtime_seconds": 36.40905809402466,
     "id_avg_lev": 0.28125,
     "id_top1": 93.75,
-    "lastname_avg_lev": 0.0,
-    "lastname_top1": 100.0,
+    "lastname_avg_lev": 0.03125,
+    "lastname_top1": 96.875,
     "missing_cost_requests": 0,
+    "missing_id_count": 1,
+    "missing_name_count": 0,
     "observed_total_cost": 0.058577499999999984,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 93.75,
     "timed_images": 64,
     "total_cost": 0.058577499999999984,
     "total_images": 64,

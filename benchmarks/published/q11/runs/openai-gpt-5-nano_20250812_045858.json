@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "a60711eeb971a8a1c22a1e4c31956a78c9174bd6afdfc80058f654019719ef25",
+  "aggregation_fingerprint": "b2c688a300e0309980ebd76f509aeefd3b750738b70f2744333e6ef38840f1c4",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -37,6 +37,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -147,6 +148,7 @@
   },
   "run_name": "openai-gpt-5-nano_20250812_045858",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.0004633874999999999,
@@ -160,11 +162,14 @@
     "fully_parallelizable_runtime_available": false,
     "id_avg_lev": 0.21875,
     "id_top1": 78.125,
-    "lastname_avg_lev": 0.0625,
-    "lastname_top1": 93.75,
+    "lastname_avg_lev": 0.28125,
+    "lastname_top1": 90.625,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.029656799999999994,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 78.125,
     "timed_images": 0,
     "total_cost": 0.029656799999999994,
     "total_images": 64,

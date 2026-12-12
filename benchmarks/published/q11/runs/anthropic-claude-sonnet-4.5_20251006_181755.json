@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "1fa5efbc03101d39ae08422986edb90b5db5585094a3f00f476b552655a1516c",
+  "aggregation_fingerprint": "26f6085bcc5e187a3b6606b3c6021a9f713121fd98ff980b7fe7794fcbfeab05",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -37,6 +37,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -145,6 +146,7 @@
   },
   "run_name": "anthropic-claude-sonnet-4.5_20251006_181755",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.005646187500000004,
@@ -158,11 +160,14 @@
     "fully_parallelizable_runtime_available": false,
     "id_avg_lev": 1.0,
     "id_top1": 40.625,
-    "lastname_avg_lev": 0.0625,
-    "lastname_top1": 96.875,
+    "lastname_avg_lev": 0.09375,
+    "lastname_top1": 93.75,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.36135600000000023,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 40.625,
     "timed_images": 0,
     "total_cost": 0.36135600000000023,
     "total_images": 64,

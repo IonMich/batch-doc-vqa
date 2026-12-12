@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "9c0d4463b07c185faa1975fa91c294e531bf7f2c5e01a907d96bf33aa36acaf0",
+  "aggregation_fingerprint": "3283217cdee9b6302d4e88e34391c84ced1065cc6878dd8025611f7ed6f57ad2",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -38,6 +38,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -147,6 +148,7 @@
   },
   "run_name": "mistralai-mistral-large-2512_20251215_073303",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.0013345781249999985,
@@ -158,13 +160,16 @@
     "estimated_cost_requests": 0,
     "expected_docs_count": 32,
     "fully_parallelizable_runtime_available": false,
-    "id_avg_lev": 1.21875,
+    "id_avg_lev": 1.09375,
     "id_top1": 37.5,
-    "lastname_avg_lev": 0.375,
-    "lastname_top1": 87.5,
+    "lastname_avg_lev": 0.3125,
+    "lastname_top1": 84.375,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.0854129999999999,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 37.5,
     "timed_images": 0,
     "total_cost": 0.0854129999999999,
     "total_images": 64,

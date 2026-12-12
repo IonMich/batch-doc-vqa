@@ -97,7 +97,7 @@ def create_pareto_plot(
     *,
     label_mode: str = "frontier",
     y_metric: str = "id_top1",
-    y_axis_label: str = "8-digit ID Top-1 Accuracy (%)",
+    y_axis_label: str = "Document exact-ID accuracy (%)",
     y_metric_print_label: str = "accuracy",
     y_metric_print_decimals: int = 1,
     y_metric_suffix: str = "%",

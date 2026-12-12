@@ -55,6 +55,13 @@ class PublishedRunTests(unittest.TestCase):
 
     def _stats(self, *, request_count: int = 2) -> dict:
         return {
+            "_scoring_version": BenchmarkTableGenerator.SCORING_VERSION,
+            "roster_id_exact_pct": 100.0,
+            "missing_id_count": 0,
+            "missing_name_count": 0,
+            "id_avg_lev": 0.2,
+            "lastname_avg_lev": 0.1,
+            "docs_detected": 100.0,
             "digit_top1": 90.0,
             "id_top1": 80.0,
             "lastname_top1": 95.0,
@@ -271,6 +278,57 @@ class PublishedRunTests(unittest.TestCase):
             self.assertEqual(run_stats["provider/model"]["stats"]["cost_status"], "precise")
             self.assertEqual(generator._get_expected_docs_count(str(test_ids)), 1)
 
+    def test_rescore_requires_raw_evidence_and_checks_outputs(self) -> None:
+        from batch_doc_vqa.benchmarks.rescore_archive import rescore_archive
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest, labels, pdf = self._dataset_files(root)
+            dataset = build_dataset_provenance(manifest, labels, dataset_source_file=pdf)
+            stats = self._stats()
+            del stats["_scoring_version"]
+            raw = self._raw_results()
+            raw = dict(zip(("a-random.png", "b-random.png"), raw.values()))
+            run_name = self._config()["run_info"]["run_name"]
+            old = make_published_run_summary(
+                {"run_name": run_name, "config": self._config()}, stats, dataset,
+                request_evidence=build_sanitized_request_evidence(raw),
+            )
+            previous = root / "baseline"
+            write_published_summary(published_summary_path(previous / "runs", run_name), old)
+            (previous / "archive.json").write_text(json.dumps(build_archive_manifest([old], dataset)))
+            kwargs = dict(baseline=previous, sources=[(root / "raw", manifest)], labels=labels,
+                          dataset_source=pdf, output=root / "rescored", report_dir=root / "audit")
+            with self.assertRaisesRegex(ValueError, "missing results.json"):
+                rescore_archive(**kwargs)
+            self.assertFalse(kwargs["output"].exists())
+
+            result_path = root / "raw" / run_name / "results.json"
+            result_path.parent.mkdir(parents=True)
+            result_path.write_text(json.dumps({"foreign.png": [], "b-random.png": []}))
+            with self.assertRaisesRegex(ValueError, "filenames differ"):
+                rescore_archive(**kwargs)
+            result_path.write_text(json.dumps({key: [] for key in raw}))
+            with self.assertRaisesRegex(ValueError, "evidence differs"):
+                rescore_archive(**kwargs)
+
+            result_path.write_text(json.dumps(raw))
+            self.assertEqual(rescore_archive(**kwargs), 1)
+            self.assertEqual(rescore_archive(**kwargs, check=True), 1)
+            updated = load_published_summaries(kwargs["output"] / "runs")[0]
+            self.assertNotEqual(updated["aggregation_fingerprint"], old["aggregation_fingerprint"])
+            self.assertEqual(updated["request_evidence"], old["request_evidence"])
+            self.assertEqual(updated["stats"]["id_top1"], 0)
+            with self.assertRaisesRegex(ValueError, "different scoring versions"):
+                build_archive_manifest([old, updated], dataset)
+            for artifact in [*kwargs["report_dir"].glob("*.csv"), *kwargs["output"].rglob("*.json")]:
+                content = artifact.read_text()
+                for private_value in ("Sensitive Name", '"12345678"', "a-random.png", str(root)):
+                    self.assertNotIn(private_value, content)
+            (kwargs["report_dir"] / "run_changes.csv").write_text("stale")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                rescore_archive(**kwargs, check=True)
+
     def test_schema_one_archive_can_be_migrated_without_raw_runs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -320,6 +378,9 @@ class PublishedRunTests(unittest.TestCase):
 
             migrated = load_published_summaries(runs_dir)[0]
             self.assertEqual(migrated["schema_version"], 2)
+            self.assertNotIn("scoring_version", migrated)
+            with self.assertRaisesRegex(ValueError, "require rescoring"):
+                summary_to_run_info(migrated)
             self.assertNotIn("document_ref", json.dumps(migrated))
             self.assertTrue(is_complete_published_archive(runs_dir, runs_dir.parent / "archive.json"))
 

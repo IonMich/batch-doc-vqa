@@ -18,6 +18,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
+from ..utils.string_matching import FAILURE_MARKERS, SCORING_VERSION
+
 
 PUBLISHED_RUN_SCHEMA_VERSION = 2
 PUBLISHED_ARCHIVE_SCHEMA_VERSION = 2
@@ -87,6 +89,9 @@ _SAFE_ADDITIONAL_KEYS = (
     "token_escalation_repetition_threshold",
 )
 _PUBLISHED_STATS_KEYS = (
+    "roster_id_exact_pct",
+    "missing_id_count",
+    "missing_name_count",
     "digit_top1",
     "id_top1",
     "lastname_top1",
@@ -113,16 +118,7 @@ _PUBLISHED_STATS_KEYS = (
     "zero_cost_precise_requests",
 )
 _PREDICTION_FIELDS = ("student_full_name", "university_id", "ufid", "section_number")
-_FAILURE_MARKERS = (
-    "_schema_failed",
-    "_parse_failed",
-    "_no_response",
-    "_empty_response",
-    "_server_error",
-    "_api_error",
-    "_exception",
-    "_retry_failed",
-)
+
 
 
 def _canonical_json(value: Any) -> str:
@@ -280,6 +276,7 @@ def build_aggregation_inputs(
     dataset: Mapping[str, Any],
     *,
     request_scope: Optional[Mapping[str, Any]] = None,
+    scoring_version: Optional[str] = SCORING_VERSION,
 ) -> Dict[str, Any]:
     """Return all fields that must match before runs are aggregated."""
     safe = sanitize_config(config)
@@ -292,6 +289,7 @@ def build_aggregation_inputs(
     )
     return {
         "version": 2,
+        **({"scoring_version": scoring_version} if scoring_version else {}),
         "dataset_content_hash": dataset.get("content_hash"),
         "request_pages": scope_pages,
         "model": safe.get("model", {}),
@@ -357,7 +355,7 @@ def build_sanitized_request_evidence(raw_results: Mapping[str, Any]) -> Dict[str
         for field in _PREDICTION_FIELDS:
             if field in entry and entry.get(field) not in (None, ""):
                 field_presence[field] += 1
-        for marker in _FAILURE_MARKERS:
+        for marker in FAILURE_MARKERS:
             if entry.get(marker) not in (None, False, 0, ""):
                 failure_counts[marker] += 1
 
@@ -569,7 +567,10 @@ def make_published_run_summary(
         if isinstance(request_scope, Mapping)
         else _request_scope_from_config_and_stats(config, published_stats, dataset)
     )
-    aggregation_inputs = build_aggregation_inputs(config, dataset, request_scope=scope)
+    scoring_version = stats.get("_scoring_version")
+    aggregation_inputs = build_aggregation_inputs(
+        config, dataset, request_scope=scope, scoring_version=scoring_version,
+    )
     summary = {
         "schema_version": PUBLISHED_RUN_SCHEMA_VERSION,
         "run_name": run_name,
@@ -577,6 +578,7 @@ def make_published_run_summary(
         "config": safe_config,
         "aggregation_fingerprint": stable_hash(aggregation_inputs),
         "aggregation_inputs": aggregation_inputs,
+        **({"scoring_version": scoring_version} if scoring_version else {}),
         "request_scope": scope,
         "request_evidence": _json_safe(dict(request_evidence)),
         "stats": published_stats,
@@ -817,7 +819,25 @@ def validate_published_summary(summary: Mapping[str, Any]) -> None:
     if "expected_docs_count" in stats and stats["expected_docs_count"] != dataset["expected_docs"]:
         raise ValueError("published expected-doc count does not match dataset")
 
-    expected_inputs = build_aggregation_inputs(config, dataset, request_scope=scope)
+    scoring_version = summary.get("scoring_version")
+    if scoring_version is not None and scoring_version != SCORING_VERSION:
+        raise ValueError("unrecognized published scoring version")
+    if scoring_version == SCORING_VERSION:
+        if stats.get("expected_docs_count") != dataset["expected_docs"]:
+            raise ValueError("document scoring requires the full ground-truth denominator")
+        for key in ("id_top1", "digit_top1", "lastname_top1", "docs_detected", "roster_id_exact_pct"):
+            if _nonnegative_number(stats.get(key), key) > 100:
+                raise ValueError(f"{key} must be a percentage")
+        for key in ("missing_id_count", "missing_name_count", "docs_detected_count"):
+            if _nonnegative_int(stats.get(key), key) > dataset["expected_docs"]:
+                raise ValueError(f"{key} exceeds the label count")
+        for key in ("id_avg_lev", "lastname_avg_lev"):
+            _nonnegative_number(stats.get(key), key)
+        if stats["roster_id_exact_pct"] < stats["id_top1"]:
+            raise ValueError("document exact matches exceed roster exact matches")
+    expected_inputs = build_aggregation_inputs(
+        config, dataset, request_scope=scope, scoring_version=scoring_version,
+    )
     if summary.get("aggregation_inputs") != expected_inputs:
         raise ValueError("published aggregation inputs do not match config, dataset, and request scope")
     expected_fingerprint = stable_hash(expected_inputs)
@@ -863,6 +883,8 @@ def load_published_summaries(published_runs_dir: str | Path) -> List[Dict[str, A
 def summary_to_run_info(summary: Mapping[str, Any]) -> Dict[str, Any]:
     """Adapt a published summary to the table generator's run-info shape."""
     validate_published_summary(summary)
+    if summary.get("scoring_version") != SCORING_VERSION:
+        raise ValueError("Legacy roster scores require rescoring from saved predictions")
     config = dict(summary["config"])
     run_info = dict(config.get("run_info", {}))
     reproducibility = dict(run_info.get("reproducibility", {}))
@@ -884,6 +906,8 @@ def summary_to_run_info(summary: Mapping[str, Any]) -> Dict[str, Any]:
 def build_archive_manifest(summaries: Sequence[Mapping[str, Any]], dataset: Mapping[str, Any]) -> Dict[str, Any]:
     """Build an explicit completeness marker for a published archive."""
     _validate_dataset(dataset)
+    if len({s.get("scoring_version") for s in summaries}) > 1:
+        raise ValueError("cannot finalize an archive containing different scoring versions")
     run_entries = []
     seen_run_names = set()
     for summary in sorted(summaries, key=lambda item: str(item["run_name"])):
@@ -999,7 +1023,7 @@ def migrate_published_archive(
         }
         summary = make_published_run_summary(
             {"run_name": run_name, "config": config},
-            stats,
+            {**stats, "_scoring_version": payload.get("scoring_version")},
             dataset,
             request_evidence=compact_evidence,
             request_scope=scope,

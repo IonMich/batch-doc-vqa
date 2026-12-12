@@ -10,7 +10,7 @@ Use the [interactive Pareto plot](https://ionmich.github.io/batch-doc-vqa/pareto
 
 ## Benchmarks
 
-Our small test dataset (`./imgs/quiz11-presidents.pdf`) consists of 32 documents representing Physics quizzes and the task is to match them to the test students who took the quiz via their 8-digit university ID and, optionally, their names (`./tests/data/test_ids.csv`). We have already saturated our test dataset with 100% statistically confident detections, but more optimizations are explored to decrease inference cost. You can find more details [in this wiki](https://github.com/IonMich/batch-doc-vqa/wiki/Row-of-Digits-OCR:-OpenCV-CNN-versus-LLMs).
+The q11 dataset contains 32 four-page Physics quizzes. The benchmark scores each quiz’s page-3 university ID and page-1 surname against its own label. Every labeled quiz counts, including those with missing predictions. The historical audit covers all 143 published runs. [Scoring audit and migration](benchmarks/audits/issue-6/README.md)
 
 The table below shows the top performing models by category. See [BENCHMARKS.md](BENCHMARKS.md) for comprehensive results with all tested models.
 
@@ -22,9 +22,9 @@ The table below shows the top performing models by category. See [BENCHMARKS.md]
 | Open-weights | N/A | Yes | Yes | No | No |
 | digit_top1 | 85.16% | **100.00%** | **100.00%** | **100.00%** | **100.00%** |
 | 8-digit id_top1 | ?? | **100.00%** | **100.00%** | **100.00%** | **100.00%** |
-| lastname_top1 | N/A | **100.00%** | **100.00%** | **100.00%** | **100.00%** |
+| lastname_top1 | N/A | 93.75% | **100.00%** | **100.00%** | **100.00%** |
 | ID Avg d_Lev | N/A | **0.0000** | **0.0000** | **0.0000** | **0.0000** |
-| Lastname Avg d_Lev | N/A | **0.0000** | **0.0000** | **0.0000** | **0.0000** |
+| Lastname Avg d_Lev | N/A | 0.0625 | **0.0000** | **0.0000** | **0.0000** |
 | Docs detected | 90.62% (29/32) | **100.00% (32/32)** | **100.00% (32/32)** | **100.00% (32/32)** | **100.00% (32/32)** |
 | Runtime (p) | **~1 second** | 40 seconds | N/A | 47 seconds | 31 seconds |
 | Cost per image | **$0.00** | $0.001282 | $0.004679 | $0.003064 | $0.003063 |
@@ -127,8 +127,8 @@ Interactive flow:
 
 ```bash
 uv run publish-benchmark-runs --patterns '<new-run-name-regex>' --finalize
-uv run update-benchmarks --source published --no-interactive
-uv run update-benchmarks --source published --no-interactive --check
+uv run update-benchmarks --source published --no-interactive --extra-id-lev-pareto
+uv run update-benchmarks --source published --no-interactive --extra-id-lev-pareto --check
 ```
 
 Publication is strict by default: every selected run must exactly cover all
@@ -136,7 +136,7 @@ documents on its recorded pages and pass the archive invariants. The publish
 step exports only sanitized aggregate operational evidence into the tracked
 archive. It excludes raw predictions, identifiers, prompts, local paths,
 per-document references, and provider request IDs. The update step regenerates `BENCHMARKS.md`,
-`pareto_plot.png`, `docs/pareto.html`, and the benchmark section in `README.md`.
+`pareto_plot.png`, `pareto_plot_id_lev.png`, `docs/pareto.html`, and the benchmark section in `README.md`.
 The final check verifies that the committed generated files are current.
 Keep the ignored raw run directory in private storage when arbitrary future
 rescoring of extracted text is required; the public archive cannot reconstruct

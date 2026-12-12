@@ -1,0 +1,35 @@
+{
+  "control_id_top1": {
+    "correct": 100.0,
+    "duplicate": 100.0,
+    "missing": 100.0,
+    "swapped": 100.0
+  },
+  "discrepancies": [
+    {
+      "metric": "digit_top1",
+      "published": 92.1875,
+      "replay": 94.140625,
+      "run_name": "deepseek-deepseek-v4.1-flash-1017_20261110_200034"
+    },
+    {
+      "metric": "digit_top1",
+      "published": 90.625,
+      "replay": 92.1875,
+      "run_name": "google-gemini-3.8-flash_20261110_200425"
+    },
+    {
+      "metric": "digit_top1",
+      "published": 74.609375,
+      "replay": 78.515625,
+      "run_name": "openai-gpt-6-luna_20261110_200537"
+    },
+    {
+      "metric": "digit_top1",
+      "published": 82.8125,
+      "replay": 90.625,
+      "run_name": "z-ai-glm-5.3-flash_20261110_200451"
+    }
+  ],
+  "runs_replayed": 143
+}

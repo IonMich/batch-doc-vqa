@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "b0c53105ec8d5bb34fd084e7222dbbe1a3ece6b356b8bbee7aa2657f1d584828",
+  "aggregation_fingerprint": "12660d0494d4ebd2581d5366e776df870f82f6bf8feae9cde5680b460a700605",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -37,6 +37,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -146,6 +147,7 @@
   },
   "run_name": "microsoft-phi-4-multimodal-instruct_20250814_052814",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 2.5304687499999998e-05,
@@ -159,11 +161,14 @@
     "fully_parallelizable_runtime_available": false,
     "id_avg_lev": 1.21875,
     "id_top1": 40.625,
-    "lastname_avg_lev": 0.0,
-    "lastname_top1": 100.0,
+    "lastname_avg_lev": 0.28125,
+    "lastname_top1": 90.625,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.0016194999999999998,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 40.625,
     "timed_images": 0,
     "total_cost": 0.0016194999999999998,
     "total_images": 64,

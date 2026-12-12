@@ -11,7 +11,7 @@ Scoring dataset:
 ## Test Configuration
 
 All VLM runs use the following consistent configuration:
-- **# samples**: 1 (single inference per document)
+- **# samples**: 1 per requested page
 - **Structured output**: JSON schema enforcement via OpenRouter structured outputs or outlines library
 - **Target fields**: Determined by the selected extraction preset and scoring dataset
 - **Regex pattern**: Yes for local models with outlines, No for API models with structured outputs
@@ -20,12 +20,13 @@ All VLM runs use the following consistent configuration:
 
 ## Key Metrics
 
-- **digit_top1**: Percentage of individual digits correctly identified in 8-digit IDs
-- **8-digit id_top1**: Percentage of complete 8-digit IDs matched exactly
-- **lastname_top1**: Percentage of last names matched exactly  
-- **ID Avg d_Lev**: Average Levenshtein distance for ID matching (lower is better)
-- **Lastname Avg d_Lev**: Average Levenshtein distance for lastname matching (lower is better)
-- **Docs detected**: Percentage of documents successfully processed
+Every labeled document contributes once. IDs come from page 3 and surnames from page 1. Missing fields are scored as empty strings.
+
+- **8-digit id_top1** measures exact ID matches against the same document’s label.
+- **digit_top1** measures matching positions across eight digits per labeled document. For this metric only, nonempty digit strings retain the historical alignment (first eight characters, left padded with zeros). An absent or nonnumeric ID earns zero digit credit.
+- **lastname_top1** uses the case-insensitive compound and hyphenated surname rules on the selected name.
+- **ID Avg d_Lev** and **Lastname Avg d_Lev** are mean edit distances to the document’s labeled ID and relaxed surname. Lower is better.
+- **Docs detected** counts documents whose ID is within three edits of the label or whose relaxed surname matches exactly.
 - **Runtime**: Processing time for the entire dataset
 - **Cost per image**: Average cost per document image processed
 - **Total cost**: Total cost for processing all scored documents

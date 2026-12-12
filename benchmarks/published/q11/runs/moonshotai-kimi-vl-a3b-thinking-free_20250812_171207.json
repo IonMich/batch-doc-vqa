@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "2011eccf73989e1c7826f22c95b42bb9a9c1c4933a4784e63e0410d44f750ed5",
+  "aggregation_fingerprint": "aa155c373a0579b1f3346076509ac91794d5e9157a79cbc2eaab8f82eac0fa8c",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -37,6 +37,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -146,12 +147,13 @@
   },
   "run_name": "moonshotai-kimi-vl-a3b-thinking:free_20250812_171207",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.0,
     "cost_status": "verified-zero",
     "costed_requests": 64,
-    "digit_top1": 85.9375,
+    "digit_top1": 85.546875,
     "docs_detected": 100.0,
     "docs_detected_count": 32,
     "estimated_cost_requests": 0,
@@ -159,11 +161,14 @@
     "fully_parallelizable_runtime_available": false,
     "id_avg_lev": 0.90625,
     "id_top1": 50.0,
-    "lastname_avg_lev": 0.03125,
-    "lastname_top1": 96.875,
+    "lastname_avg_lev": 0.21875,
+    "lastname_top1": 90.625,
     "missing_cost_requests": 0,
+    "missing_id_count": 1,
+    "missing_name_count": 0,
     "observed_total_cost": 0.0,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 50.0,
     "timed_images": 0,
     "total_cost": 0.0,
     "total_images": 64,

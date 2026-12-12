@@ -1,5 +1,5 @@
 {
-  "aggregation_fingerprint": "ae326351b4750ed1bda9891ec71a525ad3d40771ff19b011a4d48d473715cdd4",
+  "aggregation_fingerprint": "63ae96007b881a1c04023f4eb90860e73cc25cffad82519da3d586c6b96ef256",
   "aggregation_inputs": {
     "api": {
       "max_tokens": 4096,
@@ -38,6 +38,7 @@
     },
     "runtime_settings": {},
     "schema_hash": null,
+    "scoring_version": "document-keyed-id-p3-name-p1-v1",
     "strict_schema": null,
     "version": 2
   },
@@ -148,6 +149,7 @@
   },
   "run_name": "openai-gpt-5.1-chat_20251114_164435",
   "schema_version": 2,
+  "scoring_version": "document-keyed-id-p3-name-p1-v1",
   "stats": {
     "cost_complete": true,
     "cost_per_image": 0.00186640625,
@@ -164,8 +166,11 @@
     "lastname_avg_lev": 0.0,
     "lastname_top1": 100.0,
     "missing_cost_requests": 0,
+    "missing_id_count": 0,
+    "missing_name_count": 0,
     "observed_total_cost": 0.11945,
     "precise_cost_requests": 64,
+    "roster_id_exact_pct": 68.75,
     "timed_images": 0,
     "total_cost": 0.11945,
     "total_images": 64,
